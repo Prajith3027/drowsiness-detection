@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Driver Drowsiness Detection System | Computer Vision Dashboard</title>
+  <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
   <div class="dashboard-wrapper">
@@ -27,6 +28,13 @@
       </div>
 
       <div class="header-meta">
+        <!-- Live Recording Indicator Badge in Header -->
+        <div id="recording-pill" class="recording-pill hidden">
+          <span class="rec-dot"></span>
+          <span class="rec-text">🔴 Recording...</span>
+          <span id="recording-timer" class="font-mono">00:00</span>
+        </div>
+
         <div class="status-pill" id="system-status-pill">
           <span class="status-dot" id="system-status-indicator"></span>
           <span class="status-pill-text" id="system-status-text">AI Model Standby</span>
@@ -39,8 +47,54 @@
       <div class="alarm-banner-inner">
         <div class="alarm-icon-box">⚠️</div>
         <div class="alarm-banner-details">
-          <h2 class="alarm-banner-title">DROWSINESS DETECTED!</h2>
+          <h2 class="alarm-banner-title">DROWSINESS ALERT!</h2>
           <p class="alarm-banner-desc">Driver's eyes closed beyond safety threshold &mdash; WAKE UP IMMEDIATELY!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success Toast Notification -->
+    <div id="toast-notification" class="toast-notification hidden">
+      <span class="toast-icon">💾</span>
+      <span id="toast-message">Recording saved successfully.</span>
+    </div>
+
+    <!-- Session End Summary Modal -->
+    <div id="summary-modal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <h3>Session Summary Report</h3>
+          </div>
+          <button id="btn-close-modal" class="btn-icon-close">&times;</button>
+        </div>
+        <p class="modal-subtitle">Comprehensive computer vision telemetry for this driving session.</p>
+
+        <div class="modal-stats-grid">
+          <div class="modal-stat-card">
+            <span class="modal-stat-label">Session Duration</span>
+            <span class="modal-stat-val font-mono" id="modal-session-duration">00:00</span>
+          </div>
+          <div class="modal-stat-card">
+            <span class="modal-stat-label">Total Blinks</span>
+            <span class="modal-stat-val font-mono" id="modal-total-blinks">0</span>
+          </div>
+          <div class="modal-stat-card alert-card">
+            <span class="modal-stat-label">Drowsiness Alerts</span>
+            <span class="modal-stat-val font-mono alert" id="modal-drowsy-alerts">0</span>
+          </div>
+          <div class="modal-stat-card alert-card">
+            <span class="modal-stat-label">Total Drowsy Time</span>
+            <span class="modal-stat-val font-mono alert" id="modal-drowsy-duration">0.0 s</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-modal-dismiss" class="btn btn-primary">Dismiss Summary</button>
         </div>
       </div>
     </div>
@@ -92,6 +146,13 @@
             <p id="loader-status">Loading MediaPipe Face Landmarker AI...</p>
           </div>
 
+          <!-- In-Video REC Overlay Badge -->
+          <div id="video-rec-badge" class="video-rec-badge hidden">
+            <span class="rec-dot"></span>
+            <span>REC</span>
+            <span id="video-rec-timer" class="font-mono">00:00</span>
+          </div>
+
           <!-- Central Wake Up Flashing Warning -->
           <div id="emergency-overlay" class="emergency-overlay hidden">
             <div class="emergency-text">WAKE UP!</div>
@@ -102,6 +163,7 @@
         <!-- Primary Controls Bar -->
         <div class="controls-toolbar">
           <div class="button-row">
+            <!-- Camera Lifecycle Buttons -->
             <button id="btn-start-camera" class="btn btn-primary">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -116,12 +178,39 @@
               Stop Camera
             </button>
 
+            <!-- Reset Session Button -->
+            <button id="btn-reset-session" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                <path d="M8 16H3v5"></path>
+              </svg>
+              Reset Session
+            </button>
+
+            <!-- Video Recording Buttons -->
+            <button id="btn-start-record" class="btn btn-record" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="12" r="8"></circle>
+              </svg>
+              <span>Start Recording</span>
+            </button>
+
+            <button id="btn-stop-record" class="btn btn-stop-record" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+              </svg>
+              <span>Stop Recording</span>
+            </button>
+
+            <!-- Audio & Testing Buttons -->
             <button id="btn-toggle-sound" class="btn btn-secondary">
               <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.08"></path>
               </svg>
-              <span id="sound-btn-text">Audio Alarm: ON</span>
+              <span id="sound-btn-text">Audio: ON</span>
             </button>
 
             <button id="btn-test-alarm" class="btn btn-outline">
@@ -170,18 +259,33 @@
             </div>
           </div>
 
-          <!-- Alarm Status Indicator -->
+          <!-- Real-Time Eye Status & Blink Counter Pill -->
+          <div class="blink-telemetry-row">
+            <div class="blink-telemetry-card">
+              <span class="telemetry-mini-lbl">Eye Status</span>
+              <div class="eye-status-badge eye-open" id="eye-status-badge">OPEN</div>
+            </div>
+            <div class="blink-telemetry-card">
+              <span class="telemetry-mini-lbl">Blink Count</span>
+              <div class="blink-count-val font-mono" id="blink-count-main">0</div>
+            </div>
+          </div>
+
+          <!-- Alarm & Recording Status Indicator -->
           <div class="alarm-status-row">
             <div class="alarm-status-item">
-              <span class="alarm-item-label">Alarm System:</span>
+              <span class="alarm-item-label">Alarm Status:</span>
               <span class="alarm-item-val" id="alarm-status-indicator">
                 <span class="status-bullet ready"></span>
                 <span id="alarm-status-text">Ready</span>
               </span>
             </div>
             <div class="alarm-status-item">
-              <span class="alarm-item-label">Driver Attention:</span>
-              <span class="alarm-item-val" id="attention-status-text">Monitoring</span>
+              <span class="alarm-item-label">Recording:</span>
+              <span class="alarm-item-val" id="recording-status-val">
+                <span class="status-bullet ready"></span>
+                <span id="recording-status-text">OFF</span>
+              </span>
             </div>
           </div>
         </div>
@@ -217,47 +321,86 @@
           </div>
         </div>
 
-        <!-- 3. System Pipeline Status Section -->
-        <div class="card pipeline-card">
+        <!-- 3. Detection Event History Log Card -->
+        <div class="card history-card">
           <div class="card-header">
-            <span class="card-heading">System Pipeline Status</span>
+            <span class="card-heading">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Detection Event History
+            </span>
+            <span class="badge font-mono" id="history-count-badge">0 Events</span>
           </div>
-          <div class="pipeline-list">
-            <div class="pipeline-item">
-              <div class="pipeline-item-left">
-                <span class="pipeline-dot" id="dot-face-detection"></span>
-                <span class="pipeline-name">Face Detection</span>
-              </div>
-              <span class="pipeline-status" id="status-face-detection">Standby</span>
-            </div>
 
-            <div class="pipeline-item">
-              <div class="pipeline-item-left">
-                <span class="pipeline-dot" id="dot-eye-tracking"></span>
-                <span class="pipeline-name">Eye Tracking</span>
-              </div>
-              <span class="pipeline-status" id="status-eye-tracking">Standby</span>
-            </div>
-
-            <div class="pipeline-item">
-              <div class="pipeline-item-left">
-                <span class="pipeline-dot" id="dot-drowsiness-monitoring"></span>
-                <span class="pipeline-name">Drowsiness Monitoring</span>
-              </div>
-              <span class="pipeline-status" id="status-drowsiness-monitoring">Standby</span>
-            </div>
-
-            <div class="pipeline-item">
-              <div class="pipeline-item-left">
-                <span class="pipeline-dot active" id="dot-audio-alert"></span>
-                <span class="pipeline-name">Audio Alert</span>
-              </div>
-              <span class="pipeline-status ready" id="status-audio-alert">Ready</span>
-            </div>
+          <div class="history-list-box" id="event-history-list">
+            <div class="history-empty">No events logged yet. Start monitoring to track telemetry.</div>
           </div>
         </div>
       </aside>
     </main>
+
+    <!-- Bottom Section: Session Statistics, Tuning & How It Works -->
+    <section class="stats-overview-grid">
+      <!-- 4 Core Metric Cards -->
+      <div class="stat-overview-card">
+        <div class="stat-icon-wrap icon-cyan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-title">Total Blinks</span>
+          <span class="stat-big-val font-mono" id="stat-total-blinks">0</span>
+          <span class="stat-sub">Normal eyelid cycles</span>
+        </div>
+      </div>
+
+      <div class="stat-overview-card">
+        <div class="stat-icon-wrap icon-red">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-title">Drowsiness Alerts</span>
+          <span class="stat-big-val font-mono alert" id="stat-drowsy-alerts">0</span>
+          <span class="stat-sub">Extended closure incidents</span>
+        </div>
+      </div>
+
+      <div class="stat-overview-card">
+        <div class="stat-icon-wrap icon-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 14 14"></polyline>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-title">Total Drowsy Duration</span>
+          <span class="stat-big-val font-mono alert" id="stat-drowsy-duration">0.0 s</span>
+          <span class="stat-sub">Accumulated alarm time</span>
+        </div>
+      </div>
+
+      <div class="stat-overview-card">
+        <div class="stat-icon-wrap icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-title">Session Duration</span>
+          <span class="stat-big-val font-mono" id="stat-session-time">00:00</span>
+          <span class="stat-sub">Active camera monitoring</span>
+        </div>
+      </div>
+    </section>
 
     <!-- Information / How It Works & Configuration Section -->
     <section class="bottom-grid">
@@ -270,7 +413,7 @@
               <line x1="12" y1="16" x2="12" y2="12"></line>
               <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
-            <span>How It Works &bull; AI Computer Vision Architecture</span>
+            <span>How It Works &bull; Reliable AI Drowsiness Engine</span>
           </div>
         </div>
 
@@ -278,8 +421,8 @@
           <div class="step-card">
             <div class="step-num">1</div>
             <div class="step-body">
-              <h4 class="step-title">Capture Video</h4>
-              <p class="step-text">Camera captures real-time video frames of the driver's face via browser <code>getUserMedia</code>.</p>
+              <h4 class="step-title">Face Verification</h4>
+              <p class="step-text">Verifies presence of 3D facial landmarks. If face is lost, status shows <code>FACE NOT DETECTED</code>.</p>
             </div>
           </div>
 
@@ -288,8 +431,8 @@
           <div class="step-card">
             <div class="step-num">2</div>
             <div class="step-body">
-              <h4 class="step-title">Track Landmarks</h4>
-              <p class="step-text">MediaPipe Face Landmarker tracks 468 3D facial landmarks and isolates 6 points per eye.</p>
+              <h4 class="step-title">Bilateral Eye Tracking</h4>
+              <p class="step-text">Calculates EAR for both eyes ($\frac{v_1+v_2}{2h}$). Requires <strong>both</strong> eyes to indicate closure.</p>
             </div>
           </div>
 
@@ -298,8 +441,8 @@
           <div class="step-card">
             <div class="step-num">3</div>
             <div class="step-body">
-              <h4 class="step-title">Calculate EAR</h4>
-              <p class="step-text">Calculates Eye Aspect Ratio ($\frac{v_1+v_2}{2h}$). Normal blinks are tracked without triggering alarms.</p>
+              <h4 class="step-title">Blink vs Closure</h4>
+              <p class="step-text">Normal blinks ($<1\text{s}$) cleanly increment the blink counter without triggering any drowsiness alarm.</p>
             </div>
           </div>
 
@@ -308,8 +451,8 @@
           <div class="step-card">
             <div class="step-num">4</div>
             <div class="step-body">
-              <h4 class="step-title">Detect Drowsiness</h4>
-              <p class="step-text">If eyes remain closed continuously for $\ge 2.0\text{s}$, the system classifies the driver as <strong>DROWSY</strong>.</p>
+              <h4 class="step-title">Genuine Closure</h4>
+              <p class="step-text">Drowsiness timer increments <em>only</em> during continuous reliable bilateral eye closure for $\ge 2.0\text{s}$.</p>
             </div>
           </div>
 
@@ -318,8 +461,8 @@
           <div class="step-card highlight">
             <div class="step-num">5</div>
             <div class="step-body">
-              <h4 class="step-title">Trigger Alarm</h4>
-              <p class="step-text">Synthesizes a loud 2500 Hz audio alarm tone and flashes visual warning alerts until eyes reopen.</p>
+              <h4 class="step-title">Alarm & Reset</h4>
+              <p class="step-text">Loud 2500 Hz alarm beeps while drowsy. Timer resets and alarm stops the instant eyes reopen.</p>
             </div>
           </div>
         </div>
@@ -329,21 +472,6 @@
       <div class="card summary-card">
         <div class="card-header">
           <span class="card-heading">Telemetry & Sensitivity Tuning</span>
-        </div>
-
-        <div class="summary-stats-grid">
-          <div class="stat-box">
-            <span class="stat-val font-mono" id="blink-count">0</span>
-            <span class="stat-lbl">Blinks Counted</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-val font-mono alert" id="drowsy-count">0</span>
-            <span class="stat-lbl">Drowsy Events</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-val font-mono" id="session-time">00:00</span>
-            <span class="stat-lbl">Monitoring Time</span>
-          </div>
         </div>
 
         <div class="config-controls">
@@ -357,7 +485,7 @@
 
           <div class="slider-row">
             <div class="slider-info">
-              <span>Alarm Delay (Duration):</span>
+              <span>Drowsiness Duration:</span>
               <strong class="font-mono" id="label-alarm-duration">2.0s</strong>
             </div>
             <input type="range" id="input-alarm-duration" min="1.0" max="4.0" step="0.1" value="2.0">
@@ -384,6 +512,6 @@
   </div>
 
   <!-- MediaPipe Tasks Vision Bundle via CDN -->
-  <script type="module" src="app.js"></script>
+  <script type="module" src="src/app.js"></script>
 </body>
 </html>

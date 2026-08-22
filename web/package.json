@@ -1,0 +1,18 @@
+{
+  "name": "driver-drowsiness-detection-web",
+  "version": "1.0.0",
+  "description": "AI Computer Vision Driver Drowsiness Detection System with MediaPipe Face Landmarker",
+  "scripts": {
+    "dev": "npx serve .",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "drowsiness-detection",
+    "computer-vision",
+    "mediapipe",
+    "driver-safety",
+    "face-landmarker"
+  ],
+  "author": "",
+  "license": "MIT"
+}
