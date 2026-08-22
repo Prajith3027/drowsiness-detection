@@ -1,8 +1,6 @@
-# Ignore Python desktop files during Vercel deployment
-requirements.txt
-drowsiness_detector.py
-face_landmarker.task
-driver_drowsiness_exploded_view.png
-*.py
-*.task
+# Cache and temporary build artifacts
 __pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
