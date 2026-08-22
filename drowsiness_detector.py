@@ -1,3 +1,4 @@
+import os
 import cv2
 import mediapipe as mp
 from mediapipe.tasks import python
@@ -31,7 +32,8 @@ def play_alarm():
 # --- Initialize New MediaPipe Tasks API ---
 # In modern python versions, MediaPipe has removed the old "solutions" API.
 # Now we use the official Tasks API with the downloaded model.
-with open('face_landmarker.task', 'rb') as f:
+model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'face_landmarker.task')
+with open(model_path, 'rb') as f:
     model_data = f.read()
 base_options = python.BaseOptions(model_asset_buffer=model_data)
 options = vision.FaceLandmarkerOptions(base_options=base_options,

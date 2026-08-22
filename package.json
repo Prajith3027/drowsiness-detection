@@ -1,0 +1,20 @@
+{
+  "name": "ai-driver-drowsiness-detection",
+  "version": "1.0.0",
+  "description": "AI Computer Vision Driver Drowsiness Detection System powered by Google MediaPipe Face Landmarker",
+  "scripts": {
+    "build": "echo Build complete. Static assets located in web/",
+    "start": "npx serve web",
+    "dev": "npx serve web"
+  },
+  "keywords": [
+    "drowsiness-detection",
+    "computer-vision",
+    "mediapipe",
+    "face-landmarker",
+    "driver-safety",
+    "ear"
+  ],
+  "author": "",
+  "license": "MIT"
+}

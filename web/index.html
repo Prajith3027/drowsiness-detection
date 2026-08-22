@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Driver Drowsiness Detection System | Computer Vision Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <!-- Top Navigation / Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div class="header-titles">
+          <h1 class="main-title">AI Driver Drowsiness Detection System</h1>
+          <p class="subtitle">Real-Time Computer Vision Based Driver Safety</p>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div class="status-pill" id="system-status-pill">
+          <span class="status-dot" id="system-status-indicator"></span>
+          <span class="status-pill-text" id="system-status-text">AI Model Standby</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Emergency Alarm Alert Banner -->
+    <div id="drowsiness-alarm-banner" class="alarm-banner hidden">
+      <div class="alarm-banner-inner">
+        <div class="alarm-icon-box">⚠️</div>
+        <div class="alarm-banner-details">
+          <h2 class="alarm-banner-title">DROWSINESS DETECTED!</h2>
+          <p class="alarm-banner-desc">Driver's eyes closed beyond safety threshold &mdash; WAKE UP IMMEDIATELY!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="main-grid">
+      <!-- Left Column: Primary Video HUD Feed -->
+      <section class="viewport-section card">
+        <div class="card-header">
+          <div class="card-heading">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 7l-7 5 7 5V7z"></path>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+            <span>Live Camera Feed & Computer Vision HUD</span>
+          </div>
+          <div class="stream-telemetry">
+            <span class="badge" id="fps-badge">FPS: 0</span>
+            <span class="badge" id="resolution-badge">-- x --</span>
+          </div>
+        </div>
+
+        <!-- Video Canvas Viewport -->
+        <div class="video-container" id="video-container">
+          <video id="webcam-video" playsinline muted autoplay></video>
+          <canvas id="output-canvas"></canvas>
+
+          <!-- Camera Placeholder -->
+          <div id="camera-placeholder" class="camera-placeholder">
+            <div class="placeholder-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M23 7l-7 5 7 5V7z"></path>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+              </svg>
+            </div>
+            <h3 class="placeholder-title">Webcam Offline</h3>
+            <p class="placeholder-desc">Click "Start Camera" to initialize the MediaPipe Face Mesh neural network and start real-time driver tracking.</p>
+            <button id="btn-placeholder-start" class="btn btn-primary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Start Camera
+            </button>
+          </div>
+
+          <!-- Loading Spinner Overlay -->
+          <div id="model-loader" class="model-loader hidden">
+            <div class="spinner"></div>
+            <p id="loader-status">Loading MediaPipe Face Landmarker AI...</p>
+          </div>
+
+          <!-- Central Wake Up Flashing Warning -->
+          <div id="emergency-overlay" class="emergency-overlay hidden">
+            <div class="emergency-text">WAKE UP!</div>
+            <div class="emergency-subtext">DROWSINESS DETECTED</div>
+          </div>
+        </div>
+
+        <!-- Primary Controls Bar -->
+        <div class="controls-toolbar">
+          <div class="button-row">
+            <button id="btn-start-camera" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Start Camera
+            </button>
+
+            <button id="btn-stop-camera" class="btn btn-danger" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+              </svg>
+              Stop Camera
+            </button>
+
+            <button id="btn-toggle-sound" class="btn btn-secondary">
+              <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.08"></path>
+              </svg>
+              <span id="sound-btn-text">Audio Alarm: ON</span>
+            </button>
+
+            <button id="btn-test-alarm" class="btn btn-outline">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              Test Beep
+            </button>
+          </div>
+
+          <!-- Error Alert Banner -->
+          <div id="error-message-box" class="error-box hidden">
+            <span class="error-icon">⚠️</span>
+            <span id="error-text">Webcam access required.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Telemetry & State Analytics -->
+      <aside class="sidebar-section">
+        <!-- 1. Current Detection Status Card -->
+        <div class="card status-card">
+          <div class="card-header">
+            <span class="card-heading">Current Detection Status</span>
+            <span class="status-tag" id="status-tag-mode">Real-Time</span>
+          </div>
+
+          <div class="state-container" id="driver-state-box">
+            <div class="state-banner state-idle" id="driver-state-badge">INACTIVE</div>
+            <p class="state-explanation" id="driver-state-detail">Camera is offline. Start camera to begin.</p>
+          </div>
+
+          <!-- Drowsiness Duration Counter & Progress Meter -->
+          <div class="duration-meter-block">
+            <div class="meter-labels">
+              <span class="meter-title">Eye Closure Duration:</span>
+              <span class="meter-value font-mono" id="closure-duration">0.00 s</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="closure-progress"></div>
+            </div>
+            <div class="meter-footer">
+              <span>0.0s (Normal Blink)</span>
+              <span id="alarm-threshold-label">Drowsy Alarm Threshold: 2.0s</span>
+            </div>
+          </div>
+
+          <!-- Alarm Status Indicator -->
+          <div class="alarm-status-row">
+            <div class="alarm-status-item">
+              <span class="alarm-item-label">Alarm System:</span>
+              <span class="alarm-item-val" id="alarm-status-indicator">
+                <span class="status-bullet ready"></span>
+                <span id="alarm-status-text">Ready</span>
+              </span>
+            </div>
+            <div class="alarm-status-item">
+              <span class="alarm-item-label">Driver Attention:</span>
+              <span class="alarm-item-val" id="attention-status-text">Monitoring</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Real-Time Eye Aspect Ratio (EAR) Analytics -->
+        <div class="card ear-analytics-card">
+          <div class="card-header">
+            <span class="card-heading">Eye Aspect Ratio (EAR)</span>
+            <span class="ear-live-badge font-mono" id="avg-ear-val">0.00</span>
+          </div>
+
+          <div class="ear-grid">
+            <div class="ear-cell">
+              <span class="ear-cell-label">Left Eye EAR</span>
+              <span class="ear-cell-num font-mono" id="left-ear-val">0.00</span>
+            </div>
+            <div class="ear-cell">
+              <span class="ear-cell-label">Right Eye EAR</span>
+              <span class="ear-cell-num font-mono" id="right-ear-val">0.00</span>
+            </div>
+            <div class="ear-cell">
+              <span class="ear-cell-label">Threshold</span>
+              <span class="ear-cell-num font-mono" id="ear-threshold-val">0.21</span>
+            </div>
+          </div>
+
+          <!-- Real-Time Waveform Chart Canvas -->
+          <div class="waveform-box">
+            <div class="waveform-header">
+              <span>EAR Waveform History (Red = Threshold 0.21)</span>
+            </div>
+            <canvas id="ear-chart" width="340" height="85"></canvas>
+          </div>
+        </div>
+
+        <!-- 3. System Pipeline Status Section -->
+        <div class="card pipeline-card">
+          <div class="card-header">
+            <span class="card-heading">System Pipeline Status</span>
+          </div>
+          <div class="pipeline-list">
+            <div class="pipeline-item">
+              <div class="pipeline-item-left">
+                <span class="pipeline-dot" id="dot-face-detection"></span>
+                <span class="pipeline-name">Face Detection</span>
+              </div>
+              <span class="pipeline-status" id="status-face-detection">Standby</span>
+            </div>
+
+            <div class="pipeline-item">
+              <div class="pipeline-item-left">
+                <span class="pipeline-dot" id="dot-eye-tracking"></span>
+                <span class="pipeline-name">Eye Tracking</span>
+              </div>
+              <span class="pipeline-status" id="status-eye-tracking">Standby</span>
+            </div>
+
+            <div class="pipeline-item">
+              <div class="pipeline-item-left">
+                <span class="pipeline-dot" id="dot-drowsiness-monitoring"></span>
+                <span class="pipeline-name">Drowsiness Monitoring</span>
+              </div>
+              <span class="pipeline-status" id="status-drowsiness-monitoring">Standby</span>
+            </div>
+
+            <div class="pipeline-item">
+              <div class="pipeline-item-left">
+                <span class="pipeline-dot active" id="dot-audio-alert"></span>
+                <span class="pipeline-name">Audio Alert</span>
+              </div>
+              <span class="pipeline-status ready" id="status-audio-alert">Ready</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Information / How It Works & Configuration Section -->
+    <section class="bottom-grid">
+      <!-- How It Works Section -->
+      <div class="card how-it-works-card">
+        <div class="card-header">
+          <div class="card-heading">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>How It Works &bull; AI Computer Vision Architecture</span>
+          </div>
+        </div>
+
+        <div class="steps-flow">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h4 class="step-title">Capture Video</h4>
+              <p class="step-text">Camera captures real-time video frames of the driver's face via browser <code>getUserMedia</code>.</p>
+            </div>
+          </div>
+
+          <div class="step-arrow">&rarr;</div>
+
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h4 class="step-title">Track Landmarks</h4>
+              <p class="step-text">MediaPipe Face Landmarker tracks 468 3D facial landmarks and isolates 6 points per eye.</p>
+            </div>
+          </div>
+
+          <div class="step-arrow">&rarr;</div>
+
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h4 class="step-title">Calculate EAR</h4>
+              <p class="step-text">Calculates Eye Aspect Ratio ($\frac{v_1+v_2}{2h}$). Normal blinks are tracked without triggering alarms.</p>
+            </div>
+          </div>
+
+          <div class="step-arrow">&rarr;</div>
+
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <h4 class="step-title">Detect Drowsiness</h4>
+              <p class="step-text">If eyes remain closed continuously for $\ge 2.0\text{s}$, the system classifies the driver as <strong>DROWSY</strong>.</p>
+            </div>
+          </div>
+
+          <div class="step-arrow">&rarr;</div>
+
+          <div class="step-card highlight">
+            <div class="step-num">5</div>
+            <div class="step-body">
+              <h4 class="step-title">Trigger Alarm</h4>
+              <p class="step-text">Synthesizes a loud 2500 Hz audio alarm tone and flashes visual warning alerts until eyes reopen.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sensitivity & Telemetry Summary -->
+      <div class="card summary-card">
+        <div class="card-header">
+          <span class="card-heading">Telemetry & Sensitivity Tuning</span>
+        </div>
+
+        <div class="summary-stats-grid">
+          <div class="stat-box">
+            <span class="stat-val font-mono" id="blink-count">0</span>
+            <span class="stat-lbl">Blinks Counted</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val font-mono alert" id="drowsy-count">0</span>
+            <span class="stat-lbl">Drowsy Events</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val font-mono" id="session-time">00:00</span>
+            <span class="stat-lbl">Monitoring Time</span>
+          </div>
+        </div>
+
+        <div class="config-controls">
+          <div class="slider-row">
+            <div class="slider-info">
+              <span>EAR Threshold:</span>
+              <strong class="font-mono" id="label-ear-threshold">0.21</strong>
+            </div>
+            <input type="range" id="input-ear-threshold" min="0.14" max="0.30" step="0.01" value="0.21">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-info">
+              <span>Alarm Delay (Duration):</span>
+              <strong class="font-mono" id="label-alarm-duration">2.0s</strong>
+            </div>
+            <input type="range" id="input-alarm-duration" min="1.0" max="4.0" step="0.1" value="2.0">
+          </div>
+
+          <div class="checkbox-row">
+            <label class="custom-chk">
+              <input type="checkbox" id="toggle-landmarks" checked>
+              <span>Show Facial Mesh & Eye Boxes</span>
+            </label>
+            <label class="custom-chk">
+              <input type="checkbox" id="toggle-mirror" checked>
+              <span>Mirror Camera</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>AI Driver Drowsiness Detection System &bull; Computer Vision Demonstration &bull; Desktop Python Reference Architecture</p>
+    </footer>
+  </div>
+
+  <!-- MediaPipe Tasks Vision Bundle via CDN -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
